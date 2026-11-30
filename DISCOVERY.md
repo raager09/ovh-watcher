@@ -1,6 +1,6 @@
 # Discovery output
 
-Generated 2026-11-30T11:15Z by the discover workflow.
+Generated 2026-11-30T11:19Z by the discover workflow.
 
 ## KS-* plans
 ```
@@ -295,7 +295,7 @@ PLAN CODE           NAME / CPU                      MEMORY                   STO
 24sk702-eu          KS-7 | AMD Epyc 7451            ram-256g-ecc-2400        softraid-2x4000sa                        -
 24sk702-eu          KS-7 | AMD Epyc 7451            ram-256g-ecc-2400        softraid-2x500nvme                       yes
 24sk702-us          KS-7 | AMD Epyc 7451            ram-128g-ecc-2400        softraid-2x4000sa                        -                    unavailable  unavailable
-24sk702-us          KS-7 | AMD Epyc 7451            ram-128g-ecc-2400        softraid-2x500nvme                       yes                  unavailable  1H-low
+24sk702-us          KS-7 | AMD Epyc 7451            ram-128g-ecc-2400        softraid-2x500nvme                       yes                  unavailable  unavailable
 24sk702-us          KS-7 | AMD Epyc 7451            ram-256g-ecc-2400        softraid-2x4000sa                        -                    unavailable  unavailable
 24sk702-us          KS-7 | AMD Epyc 7451            ram-256g-ecc-2400        softraid-2x500nvme                       yes                  unavailable  unavailable
 25skb012-eu         KS-B | Intel Xeon E5-1620v2     ram-32g-ecc-1333         noraid-1x120ssd                          yes
@@ -854,7 +854,7 @@ US   27skle06-v1-ca.ram-128g-ddr4-ecc-2400.softraid-4x960ssd                  bh
 {"planCode":"24sk602-v1-ca","server":"24sk60","memory":"ram-256g-ecc-2400","storage":"softraid-2x8000sa","dcs":["bhs=unavailable"]}
 ### 24sk702-us
 {"planCode":"24sk702-us","server":"24sk70","memory":"ram-128g-ecc-2400","storage":"softraid-2x4000sa","dcs":["hil=unavailable","vin=unavailable"]}
-{"planCode":"24sk702-us","server":"24sk70","memory":"ram-128g-ecc-2400","storage":"softraid-2x500nvme","dcs":["hil=unavailable","vin=1H-low"]}
+{"planCode":"24sk702-us","server":"24sk70","memory":"ram-128g-ecc-2400","storage":"softraid-2x500nvme","dcs":["hil=unavailable","vin=unavailable"]}
 {"planCode":"24sk702-us","server":"24sk70","memory":"ram-256g-ecc-2400","storage":"softraid-2x4000sa","dcs":["hil=unavailable","vin=unavailable"]}
 {"planCode":"24sk702-us","server":"24sk70","memory":"ram-256g-ecc-2400","storage":"softraid-2x500nvme","dcs":["hil=unavailable","vin=unavailable"]}
 ### 24sk702-ca
