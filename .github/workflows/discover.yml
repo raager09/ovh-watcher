@@ -46,6 +46,15 @@ jobs:
             PLAN_CODES=24sk602-v1-us,24sk602-v1-ca,27skle06-v1-ca OVH_ENDPOINTS=us MEMORY_INCLUDE=128g \
               python ovh_watch.py --once 2>&1 || echo "(exit code $? — 1 means nothing orderable right now)"
             echo '```'
+            echo
+            echo "## Raw availability: KS-6 vs KS-7 (planCode, server, memory, storage, datacenters)"
+            echo '```'
+            for pc in 24sk602-v1-us 24sk602-v1-ca 24sk702-us 24sk702-ca 27skle06-v1-ca; do
+              echo "### $pc"
+              curl -sS "https://api.us.ovhcloud.com/1.0/dedicated/server/datacenter/availabilities?planCode=$pc" \
+                | jq -c '.[] | {planCode, server, memory, storage, dcs: [.datacenters[] | select(.datacenter|test("bhs|hil|vin")) | "\(.datacenter)=\(.availability)"]}' 2>&1
+            done
+            echo '```'
           } > DISCOVERY.md
           cat DISCOVERY.md >> "$GITHUB_STEP_SUMMARY"
       - name: Commit DISCOVERY.md
