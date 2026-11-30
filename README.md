@@ -138,8 +138,9 @@ a bind mount, make sure the directory is writable by UID 10001.
 | `HEARTBEAT_TIME` | `09:00` | Local time (set `TZ`); `off` to disable |
 | `STATE_PATH` | `./state.json` (`/data/state.json` in Docker) | |
 
-**What counts as orderable:** any `availability` value other than `unavailable` or `comingSoon`
-(for example `1H-low`, `1H-high`, `24H` or `72H`).
+**What counts as orderable:** only an actual delivery estimate such as `1H-low`, `1H-high`, `24H` or `72H`.
+Everything else, including `unavailable`, `comingSoon` and `unknown` (which OVH returns regularly),
+counts as not orderable. The Worker logs any value it doesn't recognize.
 
 **When an alert is sent:** an alert is sent per (subsidiary, fqn, datacenter) when the config
 goes from not orderable (or unseen) to orderable. If delivery fails on every notifier, the state

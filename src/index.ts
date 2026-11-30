@@ -33,7 +33,10 @@ type State = {
 const ENDPOINTS: Record<string, [string, string]> = { us: ["US", "https://api.us.ovhcloud.com/1.0"], ca: ["CA", "https://ca.api.ovh.com/1.0"] };
 const DC_NAMES: Record<string, string> = { bhs: "Beauharnois, QC", hil: "Hillsboro, OR", vin: "Vint Hill, VA", tor: "Toronto",
   gra: "Gravelines", rbx: "Roubaix", sbg: "Strasbourg", lon: "London", fra: "Frankfurt", waw: "Warsaw" };
-const NOT_ORDERABLE = new Set(["unavailable", "comingsoon"]);
+// Only an actual delivery estimate counts as in stock ("1H-low", "1H-high", "24H", "72H", ...).
+// Anything else ("unavailable", "comingSoon", "unknown", new values) is treated as NOT orderable.
+const ORDERABLE = /^\d+H(-[a-z]+)?$/i;
+const KNOWN_NOT_ORDERABLE = new Set(["unavailable", "comingsoon", "unknown"]);
 const UA = "ovh-stock-watch/1.0 (cloudflare-worker)";
 
 const log = (level: string, msg: string, kv: Record<string, unknown> = {}) => console.log(JSON.stringify({ level, msg, ...kv }));
@@ -83,7 +86,7 @@ async function getJson(url: string): Promise<any> {
   }
 }
 
-const isOrderable = (av: string) => !!av && !NOT_ORDERABLE.has(av.toLowerCase());
+const isOrderable = (av: string) => ORDERABLE.test(av);
 
 async function check(cfg: Cfg): Promise<Record<string, Row>> {
   const rows: Record<string, Row> = {};
@@ -98,6 +101,7 @@ async function check(cfg: Cfg): Promise<Record<string, Row>> {
           const dc = String(d.datacenter ?? "").toLowerCase();
           if (!cfg.datacenters.includes(dc)) continue;
           const av = d.availability || "unavailable";
+          if (!ORDERABLE.test(av) && !KNOWN_NOT_ORDERABLE.has(av.toLowerCase())) log("WARN", "unrecognized availability value, treated as not orderable", { plan: pc, dc, availability: av });
           rows[`${sub}|${fqn}|${dc}`] = { sub, fqn, plan: pc, server: it.server ?? pc, memory: mem, storage: st, dc, availability: av, available: isOrderable(av) };
         }
       }

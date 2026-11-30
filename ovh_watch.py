@@ -19,7 +19,9 @@ ENDPOINTS = {"us": ("US", "https://api.us.ovhcloud.com/1.0"), "ca": ("CA", "http
 DC_NAMES = {"bhs": "Beauharnois, QC", "hil": "Hillsboro, OR", "vin": "Vint Hill, VA", "tor": "Toronto",
             "gra": "Gravelines", "rbx": "Roubaix", "sbg": "Strasbourg", "lon": "London", "fra": "Frankfurt",
             "waw": "Warsaw", "syd": "Sydney", "sgp": "Singapore", "ynm": "Mumbai"}
-NOT_ORDERABLE = {"unavailable", "comingsoon"}
+# Only an actual delivery estimate counts as in stock ("1H-low", "1H-high", "24H", "72H", ...).
+# Anything else ("unavailable", "comingSoon", "unknown", new values) is treated as NOT orderable.
+ORDERABLE = re.compile(r"^\d+H(-[a-z]+)?$", re.I)
 UA = "ovh-stock-watch/1.0"
 
 
@@ -146,7 +148,7 @@ def disk_type(addons: dict, storage: str, plan_code: str) -> str:
 
 # ---------------------------------------------------------------- matching
 def is_orderable(av: str) -> bool:
-    return bool(av) and av.lower() not in NOT_ORDERABLE
+    return bool(ORDERABLE.match(av or ""))
 
 
 def config_ok(cfg: Config, it: dict) -> bool:
