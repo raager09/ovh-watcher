@@ -3,8 +3,8 @@
   "name": "ovh-watcher",
   "main": "src/index.ts",
   "compatibility_date": "2025-09-01",
-  // Check every 3 minutes (Cloudflare cron, UTC).
-  "triggers": { "crons": ["*/3 * * * *"] },
+  // Check every 2 minutes (720 runs/day -> 720 KV writes/day, under the free 1,000/day).
+  "triggers": { "crons": ["*/2 * * * *"] },
   "kv_namespaces": [{ "binding": "STATE", "id": "7af76b3282d64ca3aee62beef489bf70" }],
   "observability": { "enabled": true },
   // Keep variables/secrets added in the Cloudflare dashboard across deploys.
@@ -24,6 +24,7 @@
     "STORAGE_EXCLUDE": "hdd|sata",
     "MEMORY_INCLUDE": "128g",
     "ALERT_LABEL": "KS-6 NVMe",
+    "ORDER_URLS": "24sk602-v1-us=https://eco.us.ovhcloud.com/kimsufi/ks-6/,24sk602-v1-ca=https://eco.us.ovhcloud.com/kimsufi/ks-6/,27skle06-v1-ca=https://eco.us.ovhcloud.com/kimsufi/ks-le-6/",
     "PLAN_LABELS": "24sk602-v1-us=KS-6 NVMe,24sk602-v1-ca=KS-6 NVMe,27skle06-v1-ca=KS-LE-6 (Black Friday)",
     "HEARTBEAT_TIME": "09:00",
     "TZ": "America/Toronto"

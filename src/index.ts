@@ -13,6 +13,7 @@ export interface Env {
   DISCORD_WEBHOOK_URL?: string;
   DISCORD_MENTION?: string;
   ORDER_URL?: string;
+  ORDER_URLS?: string;
   ALERT_LABEL?: string;
   PLAN_LABELS?: string;
   NTFY_TOPIC?: string;
@@ -45,6 +46,9 @@ const dcName = (dc: string) => DC_NAMES[dc] ?? dc.toUpperCase();
 const dcLabel = (dc: string) => `${dcName(dc)} (${dc})`;
 
 class ApiError extends Error {}
+// "key=value,key=value" -> object (splits on the first "=" only, so URLs with "=" survive).
+const pairs = (s?: string): Record<string, string> =>
+  Object.fromEntries(csv(s).map((x) => [x.slice(0, x.indexOf("=")).trim(), x.slice(x.indexOf("=") + 1).trim()]).filter(([k, v]) => k && v && !k.includes("/")));
 let discordOutcome: { ok?: number; error?: string } = {};
 
 function config(env: Env) {
@@ -63,13 +67,16 @@ function config(env: Env) {
     memoryInc: env.MEMORY_INCLUDE ? new RegExp(env.MEMORY_INCLUDE, "i") : null,
     label: env.ALERT_LABEL || "KS-6 NVMe",
     // "planCode=Label,planCode=Label": per-plan names for alert titles (falls back to ALERT_LABEL).
-    planLabels: Object.fromEntries(csv(env.PLAN_LABELS).map((x) => x.split("=").map((y) => y.trim())).filter((x) => x.length === 2 && x[0] && x[1])),
+    planLabels: pairs(env.PLAN_LABELS),
+    // "planCode=https://...,planCode=https://...": per-plan order/configure page (falls back to ORDER_URL).
+    orderUrls: pairs(env.ORDER_URLS),
     heartbeat: /^(off|none|disabled)$/i.test(env.HEARTBEAT_TIME ?? "") ? "" : env.HEARTBEAT_TIME || "09:00",
     tz: env.TZ || "UTC",
   };
 }
 type Cfg = ReturnType<typeof config>;
 const labelFor = (cfg: Cfg, plan: string) => cfg.planLabels[plan] ?? cfg.label;
+const orderUrlFor = (cfg: Cfg, plan?: string) => (plan && cfg.orderUrls[plan]) || cfg.env.ORDER_URL?.trim() || "";
 
 async function getJson(url: string): Promise<any> {
   let r: Response;
@@ -142,10 +149,10 @@ async function postDiscord(cfg: Cfg, body: { embed?: object; content?: string; m
   return false;
 }
 
-async function postNtfy(cfg: Cfg, title: string, message: string, priority: number, tags: string[]): Promise<boolean> {
+async function postNtfy(cfg: Cfg, title: string, message: string, priority: number, tags: string[], click = orderUrlFor(cfg)): Promise<boolean> {
   if (!cfg.env.NTFY_TOPIC) return false;
   const body: Record<string, unknown> = { topic: cfg.env.NTFY_TOPIC, title, message, priority, tags };
-  if (cfg.env.ORDER_URL) body.click = cfg.env.ORDER_URL;
+  if (click) body.click = click;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (cfg.env.NTFY_TOKEN) headers.Authorization = `Bearer ${cfg.env.NTFY_TOKEN}`;
   try {
@@ -180,12 +187,13 @@ export async function notifyInStock(cfg: Cfg, row: Row, label = labelFor(cfg, ro
     ],
     footer: { text: `${row.fqn} · ${row.sub} API` },
   };
-  if (cfg.env.ORDER_URL) {
-    embed.url = cfg.env.ORDER_URL;
-    embed.description = `**[Order now →](${cfg.env.ORDER_URL})**`;
+  const orderUrl = orderUrlFor(cfg, row.plan);
+  if (orderUrl) {
+    embed.url = orderUrl;
+    embed.description = `**[Order now →](${orderUrl})** · pick **${dcName(row.dc)}** + \`${row.storage}\``;
   }
   const d = await postDiscord(cfg, { embed, mention: true });
-  const n = await postNtfy(cfg, title, `${row.fqn} @ ${dcLabel(row.dc)}, delay ${row.availability}`, 4, ["green_circle"]);
+  const n = await postNtfy(cfg, title, `${row.fqn} @ ${dcLabel(row.dc)}, delay ${row.availability}`, 4, ["green_circle"], orderUrl);
   return d || n;
 }
 

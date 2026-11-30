@@ -7,7 +7,7 @@ with SSD/NVMe storage** in **North America** (`bhs`, `hil`, `vin`).
 
 Two ways to run it, with the same rules and messages:
 
-- **Cloudflare Worker** (`src/index.ts`, recommended, free): a Cron Trigger checks every 3 minutes and Workers KV keeps the state.
+- **Cloudflare Worker** (`src/index.ts`, recommended, free): a Cron Trigger checks every 2 minutes and Workers KV keeps the state.
 - **Docker / Python** (`ovh_watch.py`): a single Python 3.12 file with no dependencies, for a home server. It also provides the `--list` discovery tool.
 - Alerts only on a **transition** to available, then sends one "out of stock again" message with how long it lasted.
 - State is kept in a small JSON file, so restarts don't re-alert.
@@ -26,8 +26,8 @@ Notes:
 - The KV namespace `ovh-watcher-state` is already referenced in `wrangler.jsonc`.
 - Logs are under **Workers → ovh-watcher → Logs**.
 - The public `workers.dev` URL is turned off (`workers_dev: false`). The cron trigger doesn't need it. If you set it to `true`, the URL serves a read-only status JSON: last run, last Discord error, and what's in stock.
-- Usage per day: ~480 runs, a couple of OVH requests per run, and one KV write per run. That's well inside the Workers free plan (100k requests/day, 1,000 KV writes/day).
-- The schedule is fixed (`*/3 * * * *`), with no jitter. To change it, edit `triggers.crons`.
+- Usage per day: ~720 runs, a couple of OVH requests per run, and one KV write per run. That's well inside the Workers free plan (100k requests/day, 1,000 KV writes/day).
+- The schedule is fixed (`*/2 * * * *`), with no jitter. To change it, edit `triggers.crons`.
 - Non-secret settings live in `vars` in `wrangler.jsonc`. `keep_vars` is on, so anything you add in the dashboard survives deploys.
 
 ## Docker / home server
@@ -132,6 +132,7 @@ a bind mount, make sure the directory is writable by UID 10001.
 | `DISCORD_WEBHOOK_URL` | | Discord webhook |
 | `DISCORD_MENTION` | | `<@&ROLE_ID>` or `<@USER_ID>`, pinged on in-stock alerts only |
 | `ORDER_URL` | | Linked from alerts (and the ntfy click action) |
+| `ORDER_URLS` | | Worker only: per-plan order pages, `planCode=https://...,planCode=https://...` (falls back to `ORDER_URL`) |
 | `ALERT_LABEL` | `KS-6 NVMe` | Used in titles: `🟢 KS-6 NVMe in stock — Beauharnois, QC` |
 | `PLAN_LABELS` | | Worker only: per-plan title names, `planCode=Label,planCode=Label` (falls back to `ALERT_LABEL`) |
 | `NTFY_TOPIC` / `NTFY_SERVER` / `NTFY_TOKEN` | — / `https://ntfy.sh` / — | Optional ntfy push (priority high) |
