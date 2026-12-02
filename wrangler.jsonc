@@ -3,7 +3,7 @@
   "name": "ovh-watcher",
   "main": "src/index.ts",
   "compatibility_date": "2025-09-01",
-  // Check every 2 minutes (720 runs/day -> 720 KV writes/day, under the free 1,000/day).
+  // Check every 2 minutes. State is only saved to KV on changes + hourly (~25-50 writes/day; free limit 1,000/day).
   "triggers": { "crons": ["*/2 * * * *"] },
   "kv_namespaces": [{ "binding": "STATE", "id": "7af76b3282d64ca3aee62beef489bf70" }],
   "observability": { "enabled": true },

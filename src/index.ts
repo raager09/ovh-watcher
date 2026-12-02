@@ -28,7 +28,7 @@ type Item = { available: boolean; since: number; row?: Row };
 type State = {
   items: Record<string, Item>; lastOk?: number; watched?: number; fails?: number; firstFail?: number;
   nextAttempt?: number; lastErrPost?: number; lastHeartbeat?: string; announced?: boolean; announcedFor?: string;
-  lastRun?: number; lastDiscordError?: string; lastDiscordOk?: number;
+  lastRun?: number; lastDiscordError?: string; lastDiscordOk?: number; persistedAt?: number;
 };
 
 const ENDPOINTS: Record<string, [string, string]> = { us: ["US", "https://api.us.ovhcloud.com/1.0"], ca: ["CA", "https://ca.api.ovh.com/1.0"] };
@@ -257,12 +257,17 @@ async function maybeHeartbeat(cfg: Cfg, state: State): Promise<void> {
   if (sent) state.lastHeartbeat = date;
 }
 
+const PERSIST_EVERY_MS = 60 * 60 * 1000;
+// State without the fields that change on every run.
+const stableJson = (s: State) => JSON.stringify({ ...s, lastRun: 0, lastOk: 0, lastDiscordOk: 0, persistedAt: 0 });
+
 export async function runOnce(env: Env): Promise<State> {
   const cfg = config(env);
   discordOutcome = {};
   const state: State = (await env.STATE.get<State>("state", "json")) ?? { items: {} };
   state.items ??= {};
   const now = Date.now();
+  const before = stableJson(state);
   // Announce on first deploy and whenever the watch list changes; only marked once Discord accepted it.
   const watchList = `${cfg.planCodes.map((p) => (cfg.planLabels[p] ? `${cfg.planLabels[p]} (${p})` : p)).join(", ") || "⚠️ no PLAN_CODES set"} @ ${cfg.datacenters.join(", ")} (${cfg.endpoints.map((e) => e[0]).join("+")} API)`;
   if (state.announcedFor !== watchList && cfg.env.DISCORD_WEBHOOK_URL?.trim()) {
@@ -302,7 +307,12 @@ export async function runOnce(env: Env): Promise<State> {
   state.lastRun = now;
   if (discordOutcome.ok) state.lastDiscordOk = discordOutcome.ok;
   if (discordOutcome.error) state.lastDiscordError = discordOutcome.error;
-  await env.STATE.put("state", JSON.stringify(state));
+  // KV free tier = 1,000 writes/day. Only save when something meaningful changed (stock, alerts,
+  // errors, heartbeat), plus once an hour so lastOk stays roughly current. ~25-50 writes/day.
+  if (stableJson(state) !== before || now - (state.persistedAt ?? 0) >= PERSIST_EVERY_MS) {
+    state.persistedAt = now;
+    await env.STATE.put("state", JSON.stringify(state));
+  }
   return state;
 }
 
